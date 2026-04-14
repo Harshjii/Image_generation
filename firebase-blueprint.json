@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "CelebrityTemplate": {
+      "title": "Celebrity Template",
+      "description": "A template for a celebrity merge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Actor", "Cricketer", "Influencer"] },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "poseDescription": { "type": "string" }
+      },
+      "required": ["id", "name", "category", "imageUrl"]
+    },
+    "MergedImage": {
+      "title": "Merged Image",
+      "description": "A generated merged image",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "celebrityId": { "type": "string" },
+        "originalUserImageUrl": { "type": "string", "format": "uri" },
+        "mergedImageUrl": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "celebrityId", "mergedImageUrl"]
+    }
+  },
+  "firestore": {
+    "/celebrities": {
+      "schema": "CelebrityTemplate",
+      "description": "Collection of celebrity templates"
+    },
+    "/merges": {
+      "schema": "MergedImage",
+      "description": "Collection of generated merged images"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: celebrities
+    // Document ID: auto-generated
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - category: string (required, enum: ['Actor', 'Cricketer', 'Influencer'])
+    //   - imageUrl: string (required, format: uri)
+    //   - poseDescription: string (optional)
+    //
+    // Collection: merges
+    // Document ID: auto-generated
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required)
+    //   - celebrityId: string (required)
+    //   - originalUserImageUrl: string (required, format: uri)
+    //   - mergedImageUrl: string (required, format: uri)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "hero3333gup@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidCelebrity(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'imageUrl']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.category in ['Actor', 'Cricketer', 'Influencer'] &&
+             data.imageUrl is string && data.imageUrl.size() < 1000;
+    }
+
+    function isValidMerge(data) {
+      return data.keys().hasAll(['id', 'userId', 'celebrityId', 'mergedImageUrl', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.mergedImageUrl is string && data.mergedImageUrl.size() < 1000 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    match /celebrities/{celebId} {
+      allow read: if true; // Publicly readable for selection
+      allow write: if isAdmin();
+    }
+
+    match /merges/{mergeId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidMerge(request.resource.data);
+      allow update: if false; // Merges are immutable
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}
